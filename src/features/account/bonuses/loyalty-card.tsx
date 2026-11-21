@@ -48,6 +48,9 @@ export function LoyaltyCard({ compact = false }: { compact?: boolean }) {
       s.login();
     } else {
       setModalOpen(true);
+      if (cardData?.status === 'pending' && !remote.loading && !remote.error) {
+        void remote.reload();
+      }
     }
   };
 

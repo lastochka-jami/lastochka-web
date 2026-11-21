@@ -140,3 +140,56 @@ test('real API order shape without canCancel permits cancellation and refreshes 
   await expect(page.locator('.native-bonus-value')).toHaveText('135');
   expect(profileReads).toBeGreaterThan(1);
 });
+
+test('reopening a pending loyalty card refreshes it and a failed refresh can be retried', async ({page}) => {
+  await mockAccount(page);
+  let result = 'pending';
+  await page.route('**/api/shop/loyalty-card', route => {
+    if (result === 'error') {
+      return route.fulfill({status:503,json:{message:'Карта временно недоступна'}});
+    }
+    return route.fulfill({json:result === 'pending'
+      ? {status:'pending'}
+      : {status:'active',cardNumber:'07123456',qrPayload:'07123456'}});
+  });
+  await page.goto('/shop/bonuses');
+  const open = page.getByRole('button',{name:'QR-код карты постоянного покупателя'});
+  await open.click();
+  const modal = page.getByRole('dialog',{name:'Ваша карта лояльности'});
+  await expect(modal.getByText('Карта готовится.',{exact:false})).toBeVisible();
+  await expect(modal.getByRole('img',{name:'QR-код карты лояльности'})).toHaveCount(0);
+  await modal.getByRole('button',{name:'Закрыть'}).click();
+
+  result = 'error';
+  await open.click();
+  await expect(modal.getByText('Карта временно недоступна')).toBeVisible();
+  result = 'active';
+  await modal.getByRole('button',{name:'Попробовать ещё раз'}).click();
+  await expect(modal.getByText('07123456',{exact:true})).toBeVisible();
+  await expect(modal.getByRole('img',{name:'QR-код карты лояльности'})).toBeVisible();
+});
+
+test('a loyalty QR from the previous account disappears while the new card loads', async ({page}) => {
+  await mockAccount(page);
+  let account = 1;
+  let release!: () => void;
+  const loadingNewCard = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/session', route => route.fulfill({json:{authenticated:true,csrf:'account-'+account,storeId:2,checkoutEnabled:false,publicOrigin:'http://127.0.0.1:3011'}}));
+  await page.route('**/api/shop/loyalty-card', async route => {
+    const id = account;
+    if (id === 2) await loadingNewCard;
+    const number = id === 1 ? '07000001' : '07000002';
+    await route.fulfill({json:{status:'active',cardNumber:number,qrPayload:number}});
+  });
+  await page.goto('/shop/bonuses');
+  const qr = page.locator('.loyalty-qr-img');
+  await expect(qr).toBeVisible();
+  const previous = await qr.getAttribute('src');
+
+  account = 2;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(qr).toHaveCount(0);
+  release();
+  await expect(qr).toBeVisible();
+  await expect(qr).not.toHaveAttribute('src', previous ?? '');
+});
