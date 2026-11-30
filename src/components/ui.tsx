@@ -89,12 +89,14 @@ function PhotoContent({ candidates, alt = '', className = '', eager, width, heig
 export function Modal({
   title,
   children,
+  headingActions,
   onClose,
   wide = false,
   className = '',
 }: {
   title: string;
   children: ReactNode;
+  headingActions?: ReactNode;
   onClose: () => void;
   wide?: boolean;
   className?: string;
@@ -133,6 +135,7 @@ export function Modal({
       <div className="modal-inner">
         <div className="modal-heading">
           <h2 id={titleId}>{title}</h2>
+          {headingActions}
           <button data-modal-close className="icon-button" aria-label="Закрыть" onClick={onClose} type="button">
             <X />
           </button>

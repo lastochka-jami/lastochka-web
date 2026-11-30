@@ -73,9 +73,25 @@ for (const entry of ['direct link', 'search'] as const) {
     const modal = page.locator('dialog.product-modal');
     const gallery = modal.locator('.gallery');
     const image = gallery.locator(':scope > img');
+    const heading = modal.locator('.modal-heading');
+    const favorite = heading.getByRole('button', {name: 'Добавить в избранное'});
+    const share = heading.getByRole('button', {name: 'Поделиться товаром'});
+    const close = heading.getByRole('button', {name: 'Закрыть'});
+    await expect(modal).toBeVisible();
+    await expect(modal).toHaveCSS('transform', 'none');
 
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({width, height: 844});
+      await expect(favorite).toBeVisible();
+      await expect(share).toBeVisible();
+      await expect(close).toBeVisible();
+      const [favoriteBox, shareBox, closeBox] = await Promise.all([
+        favorite.boundingBox(), share.boundingBox(), close.boundingBox(),
+      ]);
+      expect(favoriteBox!.x + favoriteBox!.width).toBeLessThan(shareBox!.x);
+      expect(shareBox!.x + shareBox!.width).toBeLessThan(closeBox!.x);
+      expect(favoriteBox!.y + favoriteBox!.height / 2).toBeCloseTo(closeBox!.y + closeBox!.height / 2);
+      expect(shareBox!.y + shareBox!.height / 2).toBeCloseTo(closeBox!.y + closeBox!.height / 2);
       for (const [index, photo] of photos.entries()) {
         const thumbnail = gallery.getByRole('button', {name: `Фото ${index + 1}`, exact: true});
         await thumbnail.click();
@@ -99,7 +115,8 @@ for (const entry of ['direct link', 'search'] as const) {
         if (width === 1440) expect(box.width).toBe(480);
       }
     }
-    await expect(gallery.getByRole('button', {name: 'Поделиться товаром'})).toBeVisible();
+    await expect(gallery.getByRole('button', {name: 'Поделиться товаром'})).toHaveCount(0);
+    await expect(gallery.getByRole('button', {name: 'Добавить в избранное'})).toHaveCount(0);
   });
 }
 

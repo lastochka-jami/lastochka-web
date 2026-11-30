@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Heart,
   Plus,
@@ -381,6 +382,7 @@ export function QuickProduct({ id, onClose }: { id: number; onClose: () => void 
   const [attempt, setAttempt] = useState(0);
   const [p, setP] = useState<Product>();
   const [error, setError] = useState('');
+  const [modalActions, setModalActions] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -396,9 +398,15 @@ export function QuickProduct({ id, onClose }: { id: number; onClose: () => void 
   }, [id, shop.storeId, attempt]);
 
   return (
-    <Modal title="О товаре" onClose={onClose} wide className="product-modal">
+    <Modal
+      title="О товаре"
+      onClose={onClose}
+      wide
+      className="product-modal"
+      headingActions={<div className="detail-actions product-modal-actions" ref={setModalActions} />}
+    >
       {p && !error ? (
-        <ProductDetail p={p} inModal />
+        <ProductDetail p={p} modalActions={modalActions} />
       ) : (
         <div className="product-modal-status">
           {error
@@ -410,7 +418,16 @@ export function QuickProduct({ id, onClose }: { id: number; onClose: () => void 
   );
 }
 
-export function ProductDetail({ p: initial, stickyBuy = false, inModal = false }: { p: Product; stickyBuy?: boolean; inModal?: boolean }) {
+export function ProductDetail({
+  p: initial,
+  stickyBuy = false,
+  modalActions,
+}: {
+  p: Product;
+  stickyBuy?: boolean;
+  modalActions?: HTMLDivElement | null;
+}) {
+  const inModal = modalActions !== undefined;
   const router = useRouter();
   const [p, setP] = useState(initial);
   const variantRequest = useRef(0);
@@ -432,35 +449,43 @@ export function ProductDetail({ p: initial, stickyBuy = false, inModal = false }
     .filter((sup) => selected[sup.id]?.length)
     .map((sup) => ({ supplementId: sup.id, valueIds: selected[sup.id] }));
 
+  const actions = (
+    <>
+      <Favorite p={p} />
+      <button
+        className="icon-button"
+        aria-label="Поделиться товаром"
+        type="button"
+        onClick={() =>
+          s.run(async () => {
+            const url = location.origin + '/shop/product/' + p.id;
+            if (navigator.share) {
+              try {
+                await navigator.share({ title: p.title, url });
+              } catch (error) {
+                if (error instanceof DOMException && error.name === 'AbortError') return;
+                s.reportError('Не удалось поделиться товаром');
+              }
+            } else {
+              await navigator.clipboard.writeText(url);
+              s.notice('Ссылка скопирована');
+            }
+          })
+        }
+      >
+        <Share2 size={19} />
+      </button>
+    </>
+  );
+
   const gallery = (
     <div className="gallery">
-      <div className="detail-actions">
-        {stickyBuy && <button type="button" className="icon-button product-back" aria-label="Назад" onClick={() => window.history.length > 1 ? router.back() : router.push('/catalog')}><ChevronLeft size={22} /></button>}
-        <Favorite p={p} />
-        <button
-          className="icon-button"
-          aria-label="Поделиться товаром"
-          type="button"
-          onClick={() =>
-            s.run(async () => {
-              const url = location.origin + '/shop/product/' + p.id;
-              if (navigator.share) {
-                try {
-                  await navigator.share({ title: p.title, url });
-                } catch (error) {
-                  if (error instanceof DOMException && error.name === 'AbortError') return;
-                  s.reportError('Не удалось поделиться товаром');
-                }
-              } else {
-                await navigator.clipboard.writeText(url);
-                s.notice('Ссылка скопирована');
-              }
-            })
-          }
-        >
-          <Share2 size={19} />
-        </button>
-      </div>
+      {!inModal && (
+        <div className="detail-actions">
+          {stickyBuy && <button type="button" className="icon-button product-back" aria-label="Назад" onClick={() => window.history.length > 1 ? router.back() : router.push('/catalog')}><ChevronLeft size={22} /></button>}
+          {actions}
+        </div>
+      )}
 
       <Photo
         src={p.images?.[imageIndex]?.path || p.preview}
@@ -614,6 +639,7 @@ export function ProductDetail({ p: initial, stickyBuy = false, inModal = false }
   if (inModal) {
     return (
       <div className="product-detail">
+        {modalActions && createPortal(actions, modalActions)}
         <div className="product-modal-content">
           {gallery}
           <div className="product-information">{information}</div>
