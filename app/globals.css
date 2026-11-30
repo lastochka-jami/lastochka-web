@@ -1431,6 +1431,46 @@ dialog.modal[open] {
 .modal-heading h2 { min-width: 0; max-height: min(30dvh, 160px); overflow-y: auto; margin: 0; font-size: 22px; overflow-wrap: anywhere; }
 .modal-heading > .icon-button { flex-shrink: 0; }
 
+.product-share { position: relative; }
+.product-share-panel {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  width: min(340px, calc(100vw - 90px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.product-share-link {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.product-share-link input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  font-weight: 400;
+}
+.product-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.product-share-actions button { padding-inline: 12px; font-size: 14px; }
+.product-share-status { margin: 12px 0 0; font-size: 14px; }
+.product-share-status[role="status"] { color: var(--success); }
+
 
 
 /* Home Page Catalog Hint Card */

@@ -10,6 +10,7 @@ import {
   Minus,
   Maximize2,
   Share2,
+  Copy,
   ArrowUpRight,
   ArrowRight,
   Clock,
@@ -418,6 +419,88 @@ export function QuickProduct({ id, onClose }: { id: number; onClose: () => void 
   );
 }
 
+function ProductShare({ id }: { id: number }) {
+  const [link, setLink] = useState('');
+  const container = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!link) return;
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !container.current?.contains(event.target)) setLink('');
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => document.removeEventListener('pointerdown', dismissOutside);
+  }, [link]);
+
+  function close() {
+    setLink('');
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+  }
+
+  return (
+    <div
+      className="product-share"
+      ref={container}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !link) return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }}
+    >
+      <button
+        ref={trigger}
+        className="icon-button"
+        aria-label="Поделиться товаром"
+        aria-haspopup="dialog"
+        aria-expanded={Boolean(link)}
+        type="button"
+        onClick={() => setLink(link ? '' : location.origin + '/shop/product/' + id)}
+      >
+        <Share2 size={19} />
+      </button>
+      {link && <ProductSharePanel link={link} onClose={close} />}
+    </div>
+  );
+}
+
+function ProductSharePanel({ link, onClose }: { link: string; onClose: () => void }) {
+  const [result, setResult] = useState<'copied' | 'error'>();
+  const copy = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    copy.current?.focus({ preventScroll: true });
+  }, []);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setResult('copied');
+    } catch {
+      setResult('error');
+    }
+  }
+
+  return (
+    <div className="product-share-panel" role="dialog" aria-label="Поделиться товаром">
+      <label className="product-share-link">
+        Ссылка на товар
+        <input type="text" readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+      </label>
+      <div className="product-share-actions">
+        <button type="button" className="secondary" onClick={onClose}>Отмена</button>
+        <button type="button" className="primary" ref={copy} onClick={copyLink}>
+          <Copy size={18} aria-hidden="true" />
+          Копировать ссылку
+        </button>
+      </div>
+      {result === 'copied' && <p className="product-share-status" role="status">Ссылка скопирована</p>}
+      {result === 'error' && <p className="product-share-status" role="alert">Скопируйте ссылку вручную из поля выше.</p>}
+    </div>
+  );
+}
+
 export function ProductDetail({
   p: initial,
   stickyBuy = false,
@@ -452,29 +535,7 @@ export function ProductDetail({
   const actions = (
     <>
       <Favorite p={p} />
-      <button
-        className="icon-button"
-        aria-label="Поделиться товаром"
-        type="button"
-        onClick={() =>
-          s.run(async () => {
-            const url = location.origin + '/shop/product/' + p.id;
-            if (navigator.share) {
-              try {
-                await navigator.share({ title: p.title, url });
-              } catch (error) {
-                if (error instanceof DOMException && error.name === 'AbortError') return;
-                s.reportError('Не удалось поделиться товаром');
-              }
-            } else {
-              await navigator.clipboard.writeText(url);
-              s.notice('Ссылка скопирована');
-            }
-          })
-        }
-      >
-        <Share2 size={19} />
-      </button>
+      <ProductShare key={p.id} id={p.id} />
     </>
   );
 

@@ -56,13 +56,21 @@ test('mobile product actions remain clickable after adding a portion', async ({p
   }
 });
 
-test('cancelling product share is silent and a share failure can be dismissed', async ({ page }) => {
+test('product share stays by its button, cancels silently and copies the link', async ({ page }) => {
   await page.addInitScript(() => {
-    let attempts = 0;
     Object.defineProperty(navigator, 'share', {
       value: async () => {
-        if (++attempts === 1) throw new DOMException('Share canceled', 'AbortError');
-        throw new DOMException('Share failed', 'NotAllowedError');
+        document.documentElement.dataset.nativeShare = 'called';
+        throw new DOMException('Share canceled', 'AbortError');
+      },
+    });
+    let copyAttempts = 0;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (link: string) => {
+          if (++copyAttempts === 1) throw new DOMException('Access denied', 'NotAllowedError');
+          document.documentElement.dataset.copiedLink = link;
+        },
       },
     });
   });
@@ -70,23 +78,37 @@ test('cancelling product share is silent and a share failure can be dismissed', 
   const product = page.locator('.product-card .product-title').first();
   const dialog = page.getByRole('dialog', { name: 'О товаре' });
   const share = dialog.getByRole('button', { name: 'Поделиться товаром' });
-  const closeProduct = dialog.getByRole('button', { name: 'Закрыть', exact: true });
-  const toast = page.locator('.toast-error');
+  const panel = dialog.getByRole('dialog', { name: 'Поделиться товаром' });
+  const copy = panel.getByRole('button', { name: 'Копировать ссылку' });
+  const link = new URL('/shop/product/10', page.url()).href;
 
   await product.click();
   await share.click();
-  await closeProduct.click();
-  await expect(toast).toHaveCount(0);
+  await expect(panel.getByRole('textbox', { name: 'Ссылка на товар' })).toHaveValue(link);
+  await expect(copy).toBeFocused();
+  await expect.poll(async () => {
+    const [button, popup] = await Promise.all([share.boundingBox(), panel.boundingBox()]);
+    return button && popup && popup.x >= 0
+      && Math.abs(popup.x + popup.width - button.x - button.width) < 2
+      && Math.abs(popup.y - button.y - button.height - 8) < 2;
+  }).toBe(true);
+  await panel.getByRole('button', { name: 'Отмена' }).click();
+  await expect(panel).toBeHidden();
+  await expect(share).toBeFocused();
 
-  await product.click();
   await share.click();
-  await closeProduct.click();
-  await expect(toast).toHaveText('Не удалось поделиться товаром');
-  const dismiss = toast.getByRole('button', { name: 'Закрыть сообщение' });
-  await dismiss.focus();
-  await expect(dismiss).toBeFocused();
-  await dismiss.press('Enter');
-  await expect(toast).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('.toast')).toHaveCount(0);
+
+  await share.click();
+  await copy.click();
+  await expect(panel.getByRole('alert')).toHaveText('Скопируйте ссылку вручную из поля выше.');
+  await copy.click();
+  await expect(panel.getByRole('status')).toHaveText('Ссылка скопирована');
+  await expect(page.locator('html')).toHaveAttribute('data-copied-link', link);
+  expect(await page.locator('html').getAttribute('data-native-share')).toBeNull();
 });
 
 test('shared import adds exact quantity once and survives reload without duplicates', async ({page}) => {
