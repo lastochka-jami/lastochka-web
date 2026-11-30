@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Heart,
@@ -424,31 +424,32 @@ function ProductShare({ id }: { id: number }) {
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  const close = useCallback(() => {
+    setLink('');
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+  }, []);
+
   useEffect(() => {
     if (!link) return;
     function dismissOutside(event: PointerEvent) {
       if (event.target instanceof Node && !container.current?.contains(event.target)) setLink('');
     }
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
     document.addEventListener('pointerdown', dismissOutside);
-    return () => document.removeEventListener('pointerdown', dismissOutside);
-  }, [link]);
-
-  function close() {
-    setLink('');
-    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
-  }
+    document.addEventListener('keydown', dismissOnEscape, true);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('keydown', dismissOnEscape, true);
+    };
+  }, [link, close]);
 
   return (
-    <div
-      className="product-share"
-      ref={container}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !link) return;
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-      }}
-    >
+    <div className="product-share" ref={container}>
       <button
         ref={trigger}
         className="icon-button"

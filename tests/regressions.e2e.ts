@@ -109,6 +109,10 @@ test('product share stays by its button, cancels silently and copies the link', 
   await expect(panel.getByRole('status')).toHaveText('Ссылка скопирована');
   await expect(page.locator('html')).toHaveAttribute('data-copied-link', link);
   expect(await page.locator('html').getAttribute('data-native-share')).toBeNull();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await expect(share).toBeFocused();
 });
 
 test('shared import adds exact quantity once and survives reload without duplicates', async ({page}) => {
