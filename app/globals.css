@@ -476,14 +476,14 @@ main.container { min-height: 65vh; padding-block: 18px 48px; }
   align-items: center;
   justify-content: space-between;
   padding: 9px 12px;
+  padding-inline-start: 15px;
   border-radius: 10px;
   color: #2c2c2e;
   font-size: 14px;
   font-weight: 550;
   line-height: 1.35;
   text-decoration: none;
-  transition: background .16s ease, color .16s ease, border-color .16s ease;
-  border-left: 3px solid transparent;
+  transition: background .16s ease, color .16s ease;
 }
 .sidebar-subcategory-link:hover {
   background: #f6f6f8;
@@ -493,7 +493,6 @@ main.container { min-height: 65vh; padding-block: 18px 48px; }
   background: var(--brand-pale, #fcdfdc);
   color: var(--brand, #e52b2b);
   font-weight: 700;
-  border-left-color: var(--brand, #e52b2b);
 }
 
 /* Main catalog full-width layout */
