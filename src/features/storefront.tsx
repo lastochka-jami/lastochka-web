@@ -6,6 +6,7 @@ import {
   list,
   unwrap,
   product,
+  productCountLabel,
   Category,
   categoryMedia,
   ProductGroupDto,
@@ -474,7 +475,7 @@ export async function Catalog({
         </div>
         <div className="page-heading-actions">
           {typeof data.total === 'number' && (
-            <span className="muted total-count-badge">{data.total.toLocaleString('ru-RU')} товаров</span>
+            <span className="muted total-count-badge">{productCountLabel(data.total)}</span>
           )}
           <Suspense fallback={<Filters loading />}><CatalogFilters filters={filters} /></Suspense>
         </div>

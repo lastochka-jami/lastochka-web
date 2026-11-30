@@ -343,6 +343,15 @@ export const quantityLabel = (p: Product, n: number): string => {
   return `${n} ${p.measurementUnitLabel || 'шт'}`;
 };
 
+const productCountRules = new Intl.PluralRules('ru-RU');
+
+export function productCountLabel(count: number): string {
+  const form = productCountRules.select(count);
+  const noun = form === 'one' ? 'товар' : form === 'few' || form === 'other' ? 'товара' : 'товаров';
+
+  return `${count.toLocaleString('ru-RU')} ${noun}`;
+}
+
 const validUrl = (value: unknown): value is string =>
   typeof value === 'string' && /^https?:\/\/[^\s]+$/i.test(value);
 

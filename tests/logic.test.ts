@@ -1,8 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import routes from '../src/config/routes.json';
-import {list,money,product,quantityLabel,step,truth,unwrap,normalizeMedia,categoryMedia,cartItems,cartChange,activeStoreId,formatAvailabilityText,getCategoryGroupColor} from '../src/lib/types';
+import {list,money,product,quantityLabel,productCountLabel,step,truth,unwrap,normalizeMedia,categoryMedia,cartItems,cartChange,activeStoreId,formatAvailabilityText,getCategoryGroupColor} from '../src/lib/types';
 import {paymentReturnUrl,request} from '../src/lib/client';
+
+test('formats Russian product counts, including the 11–14 exception', () => {
+  assert.equal(productCountLabel(0), '0 товаров');
+  assert.equal(productCountLabel(1), '1 товар');
+  assert.equal(productCountLabel(5), '5 товаров');
+  assert.equal(productCountLabel(21), '21 товар');
+  assert.equal(productCountLabel(24), '24 товара');
+  assert.equal(productCountLabel(163), '163 товара');
+  for (const count of [111, 112, 113, 114]) {
+    assert.equal(productCountLabel(count), `${count} товаров`);
+  }
+  assert.equal(productCountLabel(1001), '1\u00a0001 товар');
+});
 
 test('matches exact reference palette for all 17 categories and fallback', () => {
   assert.equal(getCategoryGroupColor('xleb-i-vypechka'), '#FDE6D2');

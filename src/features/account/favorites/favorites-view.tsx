@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { list, product, Product } from '@/lib/types';
+import { list, product, Product, productCountLabel } from '@/lib/types';
 import { request } from '@/lib/client';
 import { useShop } from '@/components/shop-context';
 import { Empty } from '@/components/ui';
@@ -43,7 +43,7 @@ export function FavoritesView() {
     <div className="account-section">
       <div className="section-header">
         <h1>Избранное</h1>
-        {products.length > 0 && <span className="muted">{products.length} товаров</span>}
+        {products.length > 0 && <span className="muted">{productCountLabel(products.length)}</span>}
       </div>
 
       <RemoteState r={remote}>

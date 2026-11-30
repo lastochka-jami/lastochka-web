@@ -31,7 +31,7 @@ import {
 } from './location-sheet';
 import { useShop } from './shop-context';
 import { request } from '@/lib/client';
-import { list, money, Store, CartItem, product, type Address, itemAmount, quantityLabel, cartItems, cartTotal } from '@/lib/types';
+import { list, money, Store, CartItem, product, type Address, itemAmount, quantityLabel, productCountLabel, cartItems, cartTotal } from '@/lib/types';
 import { Modal, Photo } from './ui';
 import { HomeBrandLink } from './home-brand-link';
 import { readLocation } from '@/lib/fulfillment';
@@ -277,7 +277,7 @@ export function Header({ store }: { store: Store | null }) {
                         );
                       })}
                       {items.length > 5 && (
-                        <p className="cart-preview-more muted">И ещё {items.length - 5} товаров…</p>
+                        <p className="cart-preview-more muted">И ещё {productCountLabel(items.length - 5)}…</p>
                       )}
                     </div>
 
