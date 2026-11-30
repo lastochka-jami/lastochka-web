@@ -234,3 +234,61 @@ test('filters, location sheet and manual scanner stay reachable in a short windo
     await sheet.getByRole('button',{name:'Закрыть',exact:true}).click();await expect(sheet).toHaveCount(0);
   }
 });
+
+test('home headings and tile grids scale through the mobile header breakpoint', async ({page}) => {
+  await localOnly(page);
+  await page.goto('/shop/');
+  const heading = page.getByRole('heading', {name: 'Популярные категории'});
+  await expect(heading).toBeVisible();
+  await expect(page.locator('.product-card').first()).toBeVisible();
+
+  let previous: {heading: number; gap: number; columns: number} | undefined;
+  for (const width of [390, 767, 768]) {
+    await page.setViewportSize({width, height: 844});
+    await page.waitForFunction(w => matchMedia(`(width: ${w}px)`).matches, width);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    const sizes = await heading.evaluate(el => {
+      const grid = getComputedStyle(document.querySelector('.product-grid')!);
+      return {
+        heading: parseFloat(getComputedStyle(el).fontSize),
+        gap: parseFloat(grid.columnGap),
+        columns: grid.gridTemplateColumns.split(' ').length,
+        title: parseFloat(getComputedStyle(document.querySelector('.product-title')!).fontSize),
+        collectionWidth: document.querySelector('.collection-tile')!.getBoundingClientRect().width,
+      };
+    });
+    expect(sizes.title).toBeGreaterThanOrEqual(14);
+    expect(sizes.title).toBeLessThanOrEqual(16);
+    expect(sizes.collectionWidth).toBeLessThan(280);
+    if (width === 390) expect(sizes.columns).toBe(2);
+    if (width === 767) expect(sizes.columns).toBeGreaterThanOrEqual(3);
+    if (width === 768 && previous) {
+      expect(sizes.heading).toBeGreaterThanOrEqual(previous.heading);
+      expect(sizes.heading - previous.heading).toBeLessThan(0.1);
+      expect(Math.abs(sizes.gap - previous.gap)).toBeLessThan(0.1);
+      expect(sizes.columns).toBe(previous.columns);
+    }
+    previous = sizes;
+  }
+});
+
+test('price and purchase stay reachable while scrolling a short product dialog', async ({page}) => {
+  await localOnly(page);
+  await page.goto('/shop/product/10');
+  const dialog = page.locator('dialog.product-modal');
+  await expect(dialog.locator('h1')).toBeVisible();
+  for (const width of [320, 767, 768, 1024]) {
+    await page.setViewportSize({width, height: 420});
+    await page.waitForFunction(w => matchMedia(`(width: ${w}px)`).matches, width);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await dialog.locator('.product-modal-content').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    for (const selector of ['.detail-price', '.detail-buy .add-button', '[data-modal-close]']) {
+      const control = dialog.locator(selector);
+      await expect(control).toBeInViewport({ratio: 1});
+      expect(await control.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      })).toBe(true);
+    }
+  }
+});

@@ -573,6 +573,13 @@ export function ProductDetail({
     </div>
   );
 
+  const price = (
+    <div className="detail-price">
+      <span>{money(p.price)}</span>
+      {p.priceOld && p.priceOld > p.price ? <del>{money(p.priceOld)}</del> : null}
+    </div>
+  );
+
   const information = (
     <div className="product-information-body">
       {p.category && (
@@ -593,10 +600,7 @@ export function ProductDetail({
         Цена за {quantityLabel(p, step(p))}
         {p.pickupOnly ? ' · Только самовывоз' : ''}
       </p>
-      <div className="detail-price">
-        {money(p.price)}{' '}
-        {p.priceOld && p.priceOld > p.price ? <del>{money(p.priceOld)}</del> : null}
-      </div>
+      {!inModal && price}
 
       {p.isConfigurable && p.variants?.length ? (
         <label>
@@ -692,6 +696,7 @@ export function ProductDetail({
 
   const buy = (
     <div className="detail-buy">
+      {inModal && price}
       {missing
         ? <p className="muted">Выберите обязательные добавки</p>
         : <Buy p={p} supplements={supplements} />}
