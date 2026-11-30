@@ -119,3 +119,18 @@ test('cold home inserts secondary content below the settled first screen without
   await expect(page.locator('.home-banner:visible')).toHaveCount(1);
   expect(await page.evaluate(()=>(window as any).homeCls)).toBeLessThan(0.1);
 });
+
+test('sign-in from a product leaves space between the introduction and phone field', async ({page}) => {
+  await page.goto('/shop/product/10');
+  const product = page.getByRole('dialog', {name: 'О товаре'});
+  await product.getByRole('button', {name: 'Добавить в избранное'}).click();
+  const login = page.getByRole('dialog', {name: 'Рады вас видеть'});
+  await expect(login.getByLabel('Номер телефона')).toBeFocused();
+  await expect.poll(() => login.evaluate(el => {
+    const intro = el.querySelector('p')!.getBoundingClientRect();
+    const label = el.querySelector('label')!.getBoundingClientRect();
+    return label.top - intro.bottom;
+  })).toBeGreaterThanOrEqual(16);
+  await login.getByRole('button', {name: 'Закрыть'}).click();
+  await expect(product).toBeVisible();
+});

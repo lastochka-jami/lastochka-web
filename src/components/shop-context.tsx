@@ -338,12 +338,12 @@ function Login({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => P
 
   return (
     <Modal title={sent ? 'Введите код из SMS' : 'Рады вас видеть'} onClose={onClose}>
-      <p className="muted">
-        {sent
-          ? `Отправили код на ${phone}`
-          : 'Войдите, чтобы сохранять любимые товары, копить бонусы и оформлять заказы.'}
-      </p>
       <form className="stack" onSubmit={submit}>
+        <p className="muted">
+          {sent
+            ? `Отправили код на ${phone}`
+            : 'Войдите, чтобы сохранять любимые товары, копить бонусы и оформлять заказы.'}
+        </p>
         {!sent ? (
           <label>
             Номер телефона
