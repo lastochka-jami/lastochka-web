@@ -1479,8 +1479,31 @@ main.container:has(.catalog-hint-section) { padding-bottom: 36px; }
 .store-option { width: 100%; border: 1px solid var(--line); padding: 14px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; border-radius: 14px; background: white; text-align: left; }
 .store-option small { display: block; color: var(--muted); }
 .toast { position: fixed; z-index: 200; bottom: calc(var(--bottom-nav-height) + var(--sticky-action-height) + var(--safe-bottom) + 12px); pointer-events: none; left: 50%; width: max-content; max-width: calc(100% - 30px); padding: 13px 18px; transform: translateX(-50%); border-radius: 14px; background: var(--ink); color: white; box-shadow: var(--shadow); }
-.toast-error { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
-.toast-error button { flex-shrink: 0; min-width: 44px; background: transparent; color: white; border: 1px solid currentColor; border-radius: 50%; }
+.toast-error {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+}
+.toast-error > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toast-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--control-size);
+  height: var(--control-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  background: rgb(255 255 255 / 10%);
+}
+.toast-close:hover { background: rgb(255 255 255 / 18%); }
+.toast-close:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .busy { display: inline-flex; align-items: center; gap: 7px; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -3147,7 +3170,6 @@ main.container:has(.catalog-hint-section) { padding-bottom: 36px; }
 
   .collections { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .product-detail { grid-template-columns: 1fr; }
-  .gallery { position: static; }
   .cart-layout-two-column {
     grid-template-columns: minmax(0, 1fr);
     width: 100%;

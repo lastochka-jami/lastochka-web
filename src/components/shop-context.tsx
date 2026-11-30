@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useRouter } from 'next/navigation';
+import { X } from 'lucide-react';
 import { request, browserSession, requestPhoneCode, confirmPhoneCode, resetPersonalRequests } from '@/lib/client';
 import { Product, Cart, unwrap, Store, list, step } from '@/lib/types';
 import {
@@ -270,7 +271,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       {message && (
         <div className={`toast${message.error ? ' toast-error' : ''}`} role={message.error ? 'alert' : 'status'}>
           <span>{message.text}</span>
-          {message.error && <button type="button" className="text-button" aria-label="Закрыть сообщение" onClick={() => setMessage(null)}>Закрыть</button>}
+          {message.error && (
+            <button type="button" className="toast-close" aria-label="Закрыть сообщение" onClick={() => setMessage(null)}>
+              <X size={20} aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
       {authOpen && (

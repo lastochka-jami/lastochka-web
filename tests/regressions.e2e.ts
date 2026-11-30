@@ -56,6 +56,39 @@ test('mobile product actions remain clickable after adding a portion', async ({p
   }
 });
 
+test('cancelling product share is silent and a share failure can be dismissed', async ({ page }) => {
+  await page.addInitScript(() => {
+    let attempts = 0;
+    Object.defineProperty(navigator, 'share', {
+      value: async () => {
+        if (++attempts === 1) throw new DOMException('Share canceled', 'AbortError');
+        throw new DOMException('Share failed', 'NotAllowedError');
+      },
+    });
+  });
+  await page.goto('/shop/search?query=portion');
+  const product = page.locator('.product-card .product-title').first();
+  const dialog = page.getByRole('dialog', { name: 'О товаре' });
+  const share = dialog.getByRole('button', { name: 'Поделиться товаром' });
+  const closeProduct = dialog.getByRole('button', { name: 'Закрыть', exact: true });
+  const toast = page.locator('.toast-error');
+
+  await product.click();
+  await share.click();
+  await closeProduct.click();
+  await expect(toast).toHaveCount(0);
+
+  await product.click();
+  await share.click();
+  await closeProduct.click();
+  await expect(toast).toHaveText('Не удалось поделиться товаром');
+  const dismiss = toast.getByRole('button', { name: 'Закрыть сообщение' });
+  await dismiss.focus();
+  await expect(dismiss).toBeFocused();
+  await dismiss.press('Enter');
+  await expect(toast).toHaveCount(0);
+});
+
 test('shared import adds exact quantity once and survives reload without duplicates', async ({page}) => {
   const link='v2.'+encodeURIComponent(JSON.stringify({version:2,items:[{id:10,storeId:2,quantity:200,supplements:[]}]}));
   await page.goto('/shop/share-cart#'+link);

@@ -445,7 +445,12 @@ export function ProductDetail({ p: initial, stickyBuy = false, inModal = false }
             s.run(async () => {
               const url = location.origin + '/shop/product/' + p.id;
               if (navigator.share) {
-                await navigator.share({ title: p.title, url });
+                try {
+                  await navigator.share({ title: p.title, url });
+                } catch (error) {
+                  if (error instanceof DOMException && error.name === 'AbortError') return;
+                  s.reportError('Не удалось поделиться товаром');
+                }
               } else {
                 await navigator.clipboard.writeText(url);
                 s.notice('Ссылка скопирована');
