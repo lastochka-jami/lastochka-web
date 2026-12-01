@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { storefrontMediaPattern } from './src/lib/storefront-media';
 
 const config: NextConfig = {
   output: 'standalone',
@@ -7,24 +8,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['node:sqlite'],
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'lastochki.store',
-      },
-      {
-        protocol: 'https',
-        hostname: '**.lastochki.store',
-      },
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-      {
-        protocol: 'http',
-        hostname: '**',
-      },
-    ],
+    remotePatterns: [storefrontMediaPattern],
+    maximumRedirects: 0,
   },
   async headers() {
     return [

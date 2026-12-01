@@ -39,7 +39,7 @@ test('shared product URL also opens a closable card over catalog',async({page})=
 
 for (const entry of ['direct link', 'search'] as const) {
   test(`gallery fits the whole photo without visible padding from a ${entry}`, async ({page}) => {
-    const sourcePrefix = 'https://media.example.test/gallery-';
+    const sourcePrefix = 'https://lastochki.store/storage/fixtures/gallery-';
     const photos = [
       {name: 'square', width: 160, height: 160},
       {name: 'portrait', width: 80, height: 160},
