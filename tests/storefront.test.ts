@@ -24,7 +24,7 @@ test('banner targets reject malformed, zero and unsafe ids', () => {
 
 test('banner boundary removes unavailable products and invalid media, deduplicates target lookups and keeps order', async () => {
   const { visibleBanners } = await import('../src/lib/storefront-links');
-  const image = { path: 'https://example.test/banner.webp' };
+  const image = { path: 'https://lastochki.store/storage/banners/banner.webp' };
   const checked: string[] = [];
   const banners = await visibleBanners([
     { id: 1, title: 'Expired target', image, linkType: 'product', linkProductId: 3244 },
@@ -49,10 +49,16 @@ test('banner boundary does not convert upstream outages into a definitive missin
 
 test('photo candidates normalize invalid sources and retain fallback order without duplicates', async () => {
   const { imageCandidates } = await import('../src/lib/storefront-media');
-  assert.deepEqual(imageCandidates(' https://example.test/first.webp ', [
-    'https://example.test/first.webp', '', 'not an image URL', 'javascript:alert(1)',
-    '//example.test/image.webp', '/images/fallback.webp', 'https://example.test/last.webp',
-  ]), ['https://example.test/first.webp', '/images/fallback.webp', 'https://example.test/last.webp']);
+  const first = 'https://lastochki.store/storage/products/first.webp';
+  const last = 'https://lastochki.store/storage/products/last.webp?v=2';
+  assert.deepEqual(imageCandidates(` ${first} `, [
+    first, '', 'not an image URL', 'javascript:alert(1)',
+    '//example.test/image.webp', 'https://example.test/image.webp',
+    'http://lastochki.store/storage/products/image.webp',
+    'https://lastochki.store:444/storage/products/image.webp',
+    'https://lastochki.store/shop/other.webp',
+    '/images/fallback.webp', last,
+  ]), [first, '/images/fallback.webp', last]);
   assert.deepEqual(imageCandidates(undefined), []);
 });
 
